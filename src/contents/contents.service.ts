@@ -85,7 +85,7 @@ export class ContentsService {
   async findById(id: string): Promise<Content> {
     const content = await this.contentRepo.findOne({
       where: { id },
-      relations: ["channel", "media", "activeMedia"],
+      relations: ["channel", "channel.links", "media", "activeMedia"],
     });
 
     if (!content) {

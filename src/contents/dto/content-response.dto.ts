@@ -4,6 +4,7 @@ import { ChannelPlatform, ChannelStatus } from "@enums/channel.enum";
 import { UserInterests } from "@enums/user.enum";
 import { Content } from "@entities/content.entity";
 import { WatchHistory } from "@entities/watch-history.entity";
+import { ChannelLinkDto } from "../../channels/dto/channel-response.dto";
 
 export class ChannelDto {
   @ApiProperty({ example: "channel-uuid" })
@@ -20,6 +21,9 @@ export class ChannelDto {
 
   @ApiPropertyOptional({ enum: ChannelStatus, example: ChannelStatus.ACTIVE })
   status?: ChannelStatus;
+
+  @ApiPropertyOptional({ type: [ChannelLinkDto], description: "외부 링크 (sortOrder 오름차순)" })
+  links?: ChannelLinkDto[];
 }
 
 export class WatchHistoryDto {
@@ -141,6 +145,9 @@ export class ContentDetailDto extends ContentListItemDto {
             platform: content.channel.platform,
             sourceChannelId: content.channel.sourceChannelId,
             status: content.channel.status,
+            links: [...(content.channel.links ?? [])]
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map(ChannelLinkDto.from),
           }
         : { id: '', name: '(삭제된 채널)' },
     };

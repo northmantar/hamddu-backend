@@ -6,7 +6,7 @@ import { DataSource } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ContentsService } from './contents.service';
-import { ContentListItemDto } from './dto/content-response.dto';
+import { ContentDetailDto, ContentListItemDto } from './dto/content-response.dto';
 import { UpdateContentDto } from './dto/update-content.dto';
 import { Content } from '@entities/content.entity';
 import { Channel } from '@entities/channel.entity';
@@ -757,6 +757,34 @@ describe('ContentsService', () => {
       expect(dto.imageUrl).toBe('https://cdn.hamddu.online/symbols/chain.png');
       expect(dto.activeImageUrl).toBeNull();
       expect(dto.activeMediaId).toBeNull();
+    });
+  });
+
+  // ─── ContentDetailDto.fromWithDetails ─────────────────────────────────────
+
+  describe('ContentDetailDto.fromWithDetails', () => {
+    it('should map channel links sorted by sortOrder', () => {
+      const content = {
+        ...mockContent,
+        channel: {
+          ...mockContent.channel,
+          links: [
+            { id: 'l2', type: 'website', label: null, url: 'https://hamddu.online', sortOrder: 1 },
+            { id: 'l1', type: 'instagram', label: null, url: 'https://instagram.com/hamddu', sortOrder: 0 },
+          ],
+        },
+      } as unknown as Content;
+
+      const dto = ContentDetailDto.fromWithDetails(content, null, false);
+
+      expect(dto.channel.links.map((l) => l.id)).toEqual(['l1', 'l2']);
+      expect(dto.channel.links[0].iconUrl).toContain('instagram.png');
+    });
+
+    it('should map links to empty array when channel has none', () => {
+      const dto = ContentDetailDto.fromWithDetails(mockContent as Content, null, false);
+
+      expect(dto.channel.links).toEqual([]);
     });
   });
 });

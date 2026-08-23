@@ -157,6 +157,8 @@
 
 **Response (200)**
 
+`channel.links`는 채널에 등록된 외부 링크 목록입니다 (sortOrder 오름차순, 없으면 빈 배열).
+
 ```json
 {
   "id": "content-uuid",
@@ -166,7 +168,17 @@
   "channel": {
     "id": "channel-uuid",
     "name": "함뜨 공식채널",
-    "sourceChannelId": "UC..."
+    "sourceChannelId": "UC...",
+    "links": [
+      {
+        "id": "link-uuid",
+        "type": "instagram",
+        "label": null,
+        "url": "https://instagram.com/hamddu",
+        "sortOrder": 0,
+        "iconUrl": "https://cdn.hamddu.online/icons/link-types/instagram.png"
+      }
+    ]
   },
   "interests": "crochet",
   "imageUrl": "https://cdn.hamddu.online/symbols/chain.png",
