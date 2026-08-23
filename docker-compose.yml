@@ -1,3 +1,11 @@
+# 컨테이너 로그는 기본적으로 무제한 누적된다. 디스크가 차면 Postgres 가 먼저 죽으므로
+# 모든 서비스에 상한을 둔다 (서비스당 최대 250MB).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 networks:
   hamddu-net:
     driver: bridge
@@ -14,6 +22,7 @@ services:
   app-postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     ports:
       - "127.0.0.1:5433:5432"   # LAN 노출 방지. 외부에서 붙을 땐 SSH 터널
@@ -33,6 +42,7 @@ services:
   app-redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     volumes:
       - app_redis_data:/data
@@ -46,6 +56,7 @@ services:
   infisical-postgres:
     image: postgres:14-alpine
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     environment:
       POSTGRES_DB: infisical
@@ -63,6 +74,7 @@ services:
   infisical-redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     volumes:
       - infisical_redis_data:/data
@@ -76,6 +88,7 @@ services:
   mailhog:
     image: mailhog/mailhog:latest
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     ports:
       - "127.0.0.1:8025:8025"   # Web UI: open http://localhost:8025 to read emails
@@ -84,6 +97,7 @@ services:
   infisical:
     image: infisical/infisical:latest-postgres
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     ports:
       - "127.0.0.1:80:8080"
@@ -123,6 +137,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     restart: unless-stopped
+    logging: *default-logging
     networks: [hamddu-net]
     dns:
       - 8.8.8.8
