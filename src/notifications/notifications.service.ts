@@ -40,16 +40,13 @@ export class NotificationsService {
   // ───────────────────────── 디바이스 토큰 ─────────────────────────
 
   async registerDeviceToken(userId: string, token: string, platform?: string): Promise<void> {
-    const existing = await this.tokenRepo.findOne({ where: { token } });
-    if (existing) {
-      existing.userId = userId;
-      existing.platform = platform ?? existing.platform;
-      await this.tokenRepo.save(existing);
-    } else {
-      await this.tokenRepo.save(
-        this.tokenRepo.create({ userId, token, platform: platform ?? null }),
-      );
-    }
+    // 앱이 같은 토큰으로 동시에 호출해도 안전하도록 upsert 로 처리한다.
+    // 조회 후 저장하는 방식은 두 요청이 겹치면 UQ_device_tokens_token 위반으로 터진다.
+    // platform 이 없으면 갱신 대상에서 빼서 기존 값을 보존한다.
+    await this.tokenRepo.upsert(
+      platform === undefined ? { userId, token } : { userId, token, platform },
+      { conflictPaths: ["token"] },
+    );
     // 전체 브로드캐스트 토픽 구독 (실패해도 등록 자체는 성공 처리)
     try {
       await this.firebase.subscribeToTopic(token, TOPIC_ALL);

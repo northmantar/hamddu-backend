@@ -58,7 +58,14 @@ describe('AuthController — refresh/logout 토큰 소스', () => {
       await controller.logout(reqWith(), res as unknown as Response, { refreshToken: 'body-token' });
 
       expect(authService.logout).toHaveBeenCalledWith('body-token');
-      expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', { path: '/' });
+      // 설정할 때와 같은 속성으로 지워야 웹뷰에서도 확실히 삭제된다. maxAge 는 빠져야 한다
+      // (Express 가 maxAge 로 expires 를 덮어써 삭제가 무효화된다).
+      expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'strict',
+        path: '/',
+      });
     });
 
     it('토큰이 아예 없으면 쿠키만 지운다', async () => {

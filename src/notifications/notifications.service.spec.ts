@@ -19,7 +19,7 @@ describe("NotificationsService", () => {
   let firebase: any;
 
   beforeEach(async () => {
-    tokenRepo = { find: jest.fn(), findOne: jest.fn(), save: jest.fn(), create: jest.fn(), delete: jest.fn() };
+    tokenRepo = { find: jest.fn(), findOne: jest.fn(), save: jest.fn(), create: jest.fn(), delete: jest.fn(), upsert: jest.fn() };
     templateRepo = { findOne: jest.fn() };
     levelRepo = { findOne: jest.fn() };
     firebase = { sendToTokens: jest.fn(), sendToTopic: jest.fn(), subscribeToTopic: jest.fn() };
@@ -38,6 +38,22 @@ describe("NotificationsService", () => {
       ],
     }).compile();
     service = mod.get(NotificationsService);
+  });
+
+  it("디바이스 토큰은 upsert 로 등록해 동시 호출에도 중복 키가 나지 않는다", async () => {
+    await service.registerDeviceToken("u1", "tok", "ios");
+    expect(tokenRepo.upsert).toHaveBeenCalledWith(
+      { userId: "u1", token: "tok", platform: "ios" },
+      { conflictPaths: ["token"] },
+    );
+  });
+
+  it("platform 을 생략하면 갱신 대상에서 제외해 기존 값을 보존한다", async () => {
+    await service.registerDeviceToken("u1", "tok");
+    expect(tokenRepo.upsert).toHaveBeenCalledWith(
+      { userId: "u1", token: "tok" },
+      { conflictPaths: ["token"] },
+    );
   });
 
   it("무효 토큰은 발송 후 삭제한다", async () => {

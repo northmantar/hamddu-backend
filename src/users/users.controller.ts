@@ -13,11 +13,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../common/guards/admin.guard';
+import { REFRESH_COOKIE_NAME, clearRefreshCookieOptions } from '../common/cookie';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
@@ -35,7 +37,10 @@ import * as bcrypt from 'bcrypt';
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly config: ConfigService,
+  ) {}
 
   @ApiOperation({ summary: '내 프로필 조회' })
   @ApiResponse({ status: 200, description: '유저 객체 반환', type: UserResponseDto })
@@ -80,7 +85,7 @@ export class UsersController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     await this.usersService.withdraw(payload.sub);
-    res.clearCookie('refresh_token', { path: '/' });
+    res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions(this.config));
   }
 
   // ── Admin endpoints ─────────────────────────────────────────────────────────

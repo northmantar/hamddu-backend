@@ -39,21 +39,18 @@ import { ResetAdminPasswordDto } from './dto/reset-admin-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { Throttle } from '@nestjs/throttler';
 import { AdminGuard } from '../common/guards/admin.guard';
+import {
+  REFRESH_COOKIE_NAME,
+  clearRefreshCookieOptions,
+  refreshCookieOptions,
+} from '../common/cookie';
 
-const COOKIE_NAME = 'refresh_token';
+const COOKIE_NAME = REFRESH_COOKIE_NAME;
 
 /** 비밀번호를 다루는 엔드포인트는 무차별 대입 대비로 분당 5회 */
 const PASSWORD_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
-function cookieOptions(config: ConfigService) {
-  return {
-    httpOnly: true,
-    secure: config.get('NODE_ENV') === 'production',
-    sameSite: 'strict' as const,
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days in ms
-    path: '/',
-  };
-}
+const cookieOptions = refreshCookieOptions;
 
 @ApiTags('auth')
 @Controller('auth')
@@ -146,7 +143,7 @@ export class AuthController {
   ): Promise<void> {
     const token: string | undefined = req.cookies?.[COOKIE_NAME] ?? dto?.refreshToken;
     if (token) await this.authService.logout(token);
-    res.clearCookie(COOKIE_NAME, { path: '/' });
+    res.clearCookie(COOKIE_NAME, clearRefreshCookieOptions(this.config));
   }
 
   // ── Admin authentication ─────────────────────────────────────────────────────
