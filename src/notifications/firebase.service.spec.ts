@@ -15,7 +15,10 @@ describe("FirebaseService", () => {
           { success: true, messageId: "message-1" },
           {
             success: false,
-            error: { code: "messaging/invalid-apns-credentials" },
+            error: {
+              code: "messaging/invalid-apns-credentials",
+              message: "Invalid APNs credential.",
+            },
           },
         ],
       }),
@@ -27,8 +30,34 @@ describe("FirebaseService", () => {
     );
 
     expect(warn).toHaveBeenCalledWith(
-      "FCM 디바이스 발송 실패(token=failed-token…, code=messaging/invalid-apns-credentials)",
+      "FCM 디바이스 발송 실패(token=failed-token…, code=messaging/invalid-apns-credentials): Invalid APNs credential.",
     );
+  });
+
+  it("invalid-argument 는 페이로드 오류일 수 있어 토큰을 삭제하지 않는다", async () => {
+    const service = new FirebaseService({} as ConfigService);
+    (service as any).logger.log = jest.fn();
+    (service as any).logger.warn = jest.fn();
+    (service as any).messaging = {
+      sendEachForMulticast: jest.fn().mockResolvedValue({
+        successCount: 0,
+        failureCount: 2,
+        responses: [
+          { success: false, error: { code: "messaging/invalid-argument" } },
+          {
+            success: false,
+            error: { code: "messaging/registration-token-not-registered" },
+          },
+        ],
+      }),
+    };
+
+    const { invalidTokens } = await service.sendToTokens(
+      ["payload-broken-token", "dead-token"],
+      { title: "t", body: "b" },
+    );
+
+    expect(invalidTokens).toEqual(["dead-token"]);
   });
 
   it("토픽 발송 메시지 ID와 구독 성공 건수를 기록한다", async () => {

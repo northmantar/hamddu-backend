@@ -69,12 +69,12 @@ export class FirebaseService implements OnModuleInit {
       if (r.success) return;
       const code = r.error?.code ?? "unknown";
       this.logger.warn(
-        `FCM 디바이스 발송 실패(token=${tokens[i].slice(0, 12)}…, code=${code})`,
+        `FCM 디바이스 발송 실패(token=${tokens[i].slice(0, 12)}…, code=${code}): ${r.error?.message ?? ""}`,
       );
+      // invalid-argument 는 페이로드 오류일 수도 있어 삭제 대상에서 제외
       if (
         code === "messaging/registration-token-not-registered" ||
-        code === "messaging/invalid-registration-token" ||
-        code === "messaging/invalid-argument"
+        code === "messaging/invalid-registration-token"
       ) {
         invalidTokens.push(tokens[i]);
       }
