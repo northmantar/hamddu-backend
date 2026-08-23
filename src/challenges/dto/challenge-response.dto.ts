@@ -19,6 +19,9 @@ export class ChallengeAuthorDto {
 
   @ApiProperty({ example: "실뭉치장인" })
   nickname: string;
+
+  @ApiPropertyOptional({ example: "https://cdn.hamddu.online/media/abc123.jpg", nullable: true })
+  profileImageUrl: string | null;
 }
 
 export class ChallengeListItemDto {
@@ -56,6 +59,7 @@ export class ChallengeListItemDto {
       author: {
         id: challenge.member.id,
         nickname: displayNickname(challenge.member),
+        profileImageUrl: challenge.member.profileMedia?.url ?? null,
       },
       createdAt: challenge.createdAt,
     };

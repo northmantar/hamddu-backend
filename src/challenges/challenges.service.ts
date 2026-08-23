@@ -33,6 +33,7 @@ export class ChallengesService {
       .createQueryBuilder("challenge")
       .leftJoinAndSelect("challenge.content", "content")
       .leftJoinAndSelect("challenge.member", "member")
+      .leftJoinAndSelect("member.profileMedia", "memberProfileMedia")
       .leftJoinAndSelect("challenge.media", "media")
       .orderBy("challenge.createdAt", "DESC")
       .skip(skip)
@@ -58,7 +59,7 @@ export class ChallengesService {
   async findById(id: string): Promise<Challenge> {
     const challenge = await this.challengeRepo.findOne({
       where: { id },
-      relations: ["content", "member", "media"],
+      relations: ["content", "member", "member.profileMedia", "media"],
     });
 
     if (!challenge) {
