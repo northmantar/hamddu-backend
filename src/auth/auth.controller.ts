@@ -37,9 +37,13 @@ import { SetAdminPasswordDto } from './dto/set-admin-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResetAdminPasswordDto } from './dto/reset-admin-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { Throttle } from '@nestjs/throttler';
 import { AdminGuard } from '../common/guards/admin.guard';
 
 const COOKIE_NAME = 'refresh_token';
+
+/** 비밀번호를 다루는 엔드포인트는 무차별 대입 대비로 분당 5회 */
+const PASSWORD_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
 function cookieOptions(config: ConfigService) {
   return {
@@ -160,6 +164,7 @@ export class AuthController {
     },
   })
   @ApiResponse({ status: 401, description: '이메일 또는 비밀번호 오류' })
+  @Throttle(PASSWORD_THROTTLE)
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   async adminLogin(
@@ -180,6 +185,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: '비밀번호 설정 완료' })
   @ApiResponse({ status: 400, description: '이미 비밀번호가 설정됨' })
   @ApiResponse({ status: 403, description: '어드민 권한 없음' })
+  @Throttle(PASSWORD_THROTTLE)
   @Post('admin/set-password')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
@@ -198,6 +204,7 @@ export class AuthController {
   @ApiResponse({ status: 400, description: '비밀번호 미설정' })
   @ApiResponse({ status: 401, description: '현재 비밀번호 오류' })
   @ApiResponse({ status: 403, description: '어드민 권한 없음' })
+  @Throttle(PASSWORD_THROTTLE)
   @Patch('admin/change-password')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)

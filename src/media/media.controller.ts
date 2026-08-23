@@ -6,6 +6,9 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
+
+/** 업로드 파일은 메모리에 통째로 올라오므로 상한을 둔다. */
+const UPLOAD_LIMITS = { limits: { fileSize: 10 * 1024 * 1024, files: 1 } };
 import {
   ApiBearerAuth,
   ApiBody,
@@ -46,7 +49,7 @@ export class MediaController {
   @ApiBody(FILE_UPLOAD_SCHEMA)
   @ApiResponse({ status: 201, type: MediaResponseDto })
   @Post()
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(FileInterceptor("file", UPLOAD_LIMITS))
   async create(
     @CurrentUser() payload: JwtPayload,
     @UploadedFile() file: Express.Multer.File,
@@ -67,7 +70,7 @@ export class MediaController {
   @ApiResponse({ status: 403, description: "접근 권한 없음" })
   @Post("upload")
   @UseGuards(AdminGuard)
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(FileInterceptor("file", UPLOAD_LIMITS))
   async upload(
     @CurrentUser() payload: JwtPayload,
     @UploadedFile() file: Express.Multer.File,

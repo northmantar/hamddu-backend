@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { BullModule } from "@nestjs/bullmq";
 import { SnakeNamingStrategy } from "typeorm-naming-strategies";
@@ -53,6 +55,13 @@ import { Feedback } from "./entities/feedback.entity";
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Cloudflare Tunnel 뒤라 req.ip 는 전부 같은 값이다.
+    // CF-Connecting-IP 는 Cloudflare 가 항상 덮어쓰므로 위조되지 않는다.
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 100 }],
+      getTracker: (req) =>
+        (req.headers["cf-connecting-ip"] as string) ?? req.ip ?? "unknown",
+    }),
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -126,5 +135,6 @@ import { Feedback } from "./entities/feedback.entity";
     NotificationsModule,
     FeedbacksModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
