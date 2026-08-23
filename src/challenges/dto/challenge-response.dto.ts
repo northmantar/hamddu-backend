@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Challenge } from "@entities/challenge.entity";
+import { displayNickname } from "../../users/user-display";
 
 export class ChallengeContentDto {
   @ApiProperty({ example: "content-uuid" })
@@ -54,7 +55,7 @@ export class ChallengeListItemDto {
       },
       author: {
         id: challenge.member.id,
-        nickname: challenge.member.nickname ?? "",
+        nickname: displayNickname(challenge.member),
       },
       createdAt: challenge.createdAt,
     };

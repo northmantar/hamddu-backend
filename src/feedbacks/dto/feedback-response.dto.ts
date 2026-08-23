@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Feedback } from "@entities/feedback.entity";
+import { displayNickname } from "../../users/user-display";
 
 export class FeedbackResponseDto {
   @ApiProperty({ example: "feedback-uuid" })
@@ -35,7 +36,7 @@ export class FeedbackListItemDto extends FeedbackResponseDto {
     return {
       ...FeedbackResponseDto.from(feedback),
       memberId: feedback.memberId,
-      nickname: feedback.member?.nickname ?? null,
+      nickname: feedback.member ? displayNickname(feedback.member) : null,
       email: feedback.member?.email ?? null,
     };
   }
