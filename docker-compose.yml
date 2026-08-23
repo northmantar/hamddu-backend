@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
     networks: [hamddu-net]
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"   # LAN 노출 방지. 외부에서 붙을 땐 SSH 터널
     environment:
       POSTGRES_DB: ${APP_DB_NAME:-hamddu}
       POSTGRES_USER: ${APP_DB_USER:-hamddu}
@@ -78,7 +78,7 @@ services:
     restart: unless-stopped
     networks: [hamddu-net]
     ports:
-      - "8025:8025"   # Web UI: open http://localhost:8025 to read emails
+      - "127.0.0.1:8025:8025"   # Web UI: open http://localhost:8025 to read emails
 
   # ─── Infisical ───────────────────────────────────────────────────
   infisical:
@@ -86,7 +86,7 @@ services:
     restart: unless-stopped
     networks: [hamddu-net]
     ports:
-      - "80:8080"
+      - "127.0.0.1:80:8080"
     environment:
       NODE_ENV: production
       ENCRYPTION_KEY: ${INFISICAL_ENCRYPTION_KEY}
@@ -128,8 +128,10 @@ services:
       - 8.8.8.8
       - 8.8.4.4
     ports:
-      - "3000:3000"   # API server
-      - "4000:4000"   # Admin dashboard (Next.js)
+      # cloudflared(호스트 서비스)만 접근. LAN에서 직접 붙는 경로를 막아
+      # CF-Connecting-IP 위조를 차단한다.
+      - "127.0.0.1:3000:3000"   # API server
+      - "127.0.0.1:4000:4000"   # Admin dashboard (Next.js)
     environment:
       INFISICAL_SITE_URL: http://infisical:8080
       INFISICAL_PROJECT_ID: ${INFISICAL_PROJECT_ID}
