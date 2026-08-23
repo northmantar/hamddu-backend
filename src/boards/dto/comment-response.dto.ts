@@ -45,6 +45,7 @@ export class CommentResponseDto {
       author: {
         id: comment.member.id,
         nickname: displayNickname(comment.member),
+        profileImageUrl: comment.member.profileMedia?.url ?? null,
       },
       children,
       createdAt: comment.createdAt,

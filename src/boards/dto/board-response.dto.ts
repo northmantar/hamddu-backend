@@ -9,6 +9,9 @@ export class AuthorDto {
 
   @ApiProperty({ example: "실뭉치장인" })
   nickname: string;
+
+  @ApiPropertyOptional({ example: "https://cdn.hamddu.online/media/abc123.jpg", nullable: true })
+  profileImageUrl: string | null;
 }
 
 export class CategoryDto {
@@ -71,6 +74,7 @@ export class BoardListItemDto {
       author: {
         id: board.member.id,
         nickname: displayNickname(board.member),
+        profileImageUrl: board.member.profileMedia?.url ?? null,
       },
       media: board.boardMedia?.map((bm) => ({
         id: bm.media.id,

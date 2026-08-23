@@ -2,6 +2,8 @@
 
 ## 5.1 `GET /boards/:boardId/comments`
 
+> `author.profileImageUrl`은 프로필 이미지를 설정하지 않았거나 탈퇴한 회원이면 `null`입니다. 탈퇴 회원의 `author.nickname`은 `탈퇴한 회원`으로 내려갑니다.
+
 게시글의 댓글 목록을 스레드 형식으로 조회합니다.
 
 **Request**
@@ -38,7 +40,8 @@
       "isLiked": false,
       "author": {
         "id": "author-uuid",
-        "nickname": "뜨개초보"
+        "nickname": "뜨개초보",
+        "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
       },
       "children": [
         {
@@ -50,7 +53,8 @@
           "isLiked": true,
           "author": {
             "id": "author-uuid-2",
-            "nickname": "실뭉치장인"
+            "nickname": "실뭉치장인",
+            "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
           },
           "children": [],
           "createdAt": "2026-04-09T13:30:00.000Z",
@@ -114,7 +118,8 @@
   "isLiked": false,
   "author": {
     "id": "author-uuid",
-    "nickname": "뜨개초보"
+    "nickname": "뜨개초보",
+    "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
   },
   "children": [],
   "createdAt": "2026-04-09T13:00:00.000Z",
@@ -173,7 +178,8 @@
   "isLiked": true,
   "author": {
     "id": "author-uuid",
-    "nickname": "뜨개초보"
+    "nickname": "뜨개초보",
+    "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
   },
   "children": [],
   "createdAt": "2026-04-09T13:00:00.000Z",

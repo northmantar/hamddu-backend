@@ -51,6 +51,7 @@ export class BoardsService {
     const qb = this.boardRepo
       .createQueryBuilder("board")
       .leftJoinAndSelect("board.member", "member")
+      .leftJoinAndSelect("member.profileMedia", "memberProfileMedia")
       .leftJoinAndSelect("board.category", "category")
       .leftJoinAndSelect("board.boardMedia", "boardMedia")
       .leftJoinAndSelect("boardMedia.media", "media")
@@ -90,7 +91,7 @@ export class BoardsService {
   async findById(id: string): Promise<Board> {
     const board = await this.boardRepo.findOne({
       where: { id, deletedAt: IsNull(), isHidden: false },
-      relations: ["member", "category", "boardMedia", "boardMedia.media"],
+      relations: ["member", "member.profileMedia", "category", "boardMedia", "boardMedia.media"],
     });
 
     if (!board) {

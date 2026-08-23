@@ -49,7 +49,7 @@ export class CommentsService {
   private async findCommentOrFail(commentId: string): Promise<BoardComment> {
     const comment = await this.commentRepo.findOne({
       where: { id: commentId },
-      relations: ["member"],
+      relations: ["member", "member.profileMedia"],
     });
 
     if (!comment) {
@@ -72,7 +72,7 @@ export class CommentsService {
     // 루트 댓글만 가져옴 (숨김 처리된 댓글 제외)
     const [rootComments, totalCount] = await this.commentRepo.findAndCount({
       where: { boardId, parentId: IsNull(), isHidden: false },
-      relations: ["member"],
+      relations: ["member", "member.profileMedia"],
       order: { createdAt: "ASC" },
       skip,
       take: limit,
@@ -86,6 +86,7 @@ export class CommentsService {
       childComments = await this.commentRepo
         .createQueryBuilder("comment")
         .leftJoinAndSelect("comment.member", "member")
+        .leftJoinAndSelect("member.profileMedia", "memberProfileMedia")
         .where("comment.parentId IN (:...rootIds)", { rootIds })
         .andWhere("comment.isHidden = :isHidden", { isHidden: false })
         .orderBy("comment.createdAt", "ASC")

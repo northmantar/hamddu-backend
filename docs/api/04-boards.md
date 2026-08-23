@@ -2,6 +2,8 @@
 
 ## 4.1 `GET /boards`
 
+> `author.profileImageUrl`은 프로필 이미지를 설정하지 않았거나 탈퇴한 회원이면 `null`입니다. 탈퇴 회원의 `author.nickname`은 `탈퇴한 회원`으로 내려갑니다.
+
 게시글 목록을 조회합니다.
 
 **Request**
@@ -37,7 +39,8 @@
       },
       "author": {
         "id": "author-uuid",
-        "nickname": "실뭉치장인"
+        "nickname": "실뭉치장인",
+        "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
       },
       "media": [
         {
@@ -129,7 +132,8 @@
   },
   "author": {
     "id": "author-uuid",
-    "nickname": "실뭉치장인"
+    "nickname": "실뭉치장인",
+    "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
   },
   "media": [
     {
@@ -199,7 +203,8 @@
   },
   "author": {
     "id": "author-uuid",
-    "nickname": "실뭉치장인"
+    "nickname": "실뭉치장인",
+    "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
   },
   "media": [
     {
@@ -272,7 +277,8 @@
   },
   "author": {
     "id": "author-uuid",
-    "nickname": "실뭉치장인"
+    "nickname": "실뭉치장인",
+    "profileImageUrl": "https://cdn.hamddu.online/media/abc123.jpg"
   },
   "media": [
     {
