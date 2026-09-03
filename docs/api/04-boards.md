@@ -6,13 +6,15 @@
 
 게시글 목록을 조회합니다.
 
+> **비로그인 조회 가능.** `Authorization` 헤더를 생략하면 게스트로 조회됩니다. 헤더를 보낼 경우에는 유효한 토큰이어야 하며, 만료·위조 토큰은 그대로 401입니다.
+
 **Request**
 
 - Headers:
 
     | **헤더** | **값** | **필수** |
     | --- | --- | --- |
-    | Authorization | Bearer | Yes |
+    | Authorization | Bearer | No |
 - Query Parameters:
 
     | **파라미터** | **타입** | **필수** | **설명** |
@@ -68,13 +70,15 @@
 
 게시판 카테고리 목록을 조회합니다.
 
+> **비로그인 조회 가능.** `Authorization` 헤더를 생략하면 게스트로 조회됩니다.
+
 **Request**
 
 - Headers:
 
     | **헤더** | **값** | **필수** |
     | --- | --- | --- |
-    | Authorization | Bearer | Yes |
+    | Authorization | Bearer | No |
 - Query Parameters: 없음
 - Body: 없음
 
@@ -103,13 +107,15 @@
 
 게시글 상세를 조회합니다.
 
+> **비로그인 조회 가능.** `Authorization` 헤더를 생략하면 게스트로 조회되며, 이때 `isLiked` 는 항상 `false` 입니다. 로그인 상태에서는 기존과 동일하게 실제 좋아요 여부가 내려갑니다.
+
 **Request**
 
 - Headers:
 
     | **헤더** | **값** | **필수** |
     | --- | --- | --- |
-    | Authorization | Bearer | Yes |
+    | Authorization | Bearer | No |
 - Path Parameters:
 
     | **파라미터** | **타입** | **필수** | **설명** |

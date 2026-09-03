@@ -176,6 +176,99 @@ describe('UsersService', () => {
 
       expect(result.type).toBe(UserType.ADMIN);
     });
+
+    it('이메일 없이도 가입된다 (애플은 이메일을 안 줄 수 있다)', async () => {
+      const appleUser = { ...mockUser, platform: Platform.APPLE, email: null };
+      userRepo.findOne.mockResolvedValue(null);
+      userRepo.create.mockReturnValue(appleUser as User);
+      userRepo.save.mockResolvedValue(appleUser as User);
+
+      const result = await service.findOrCreate(Platform.APPLE, 'apple-sub-1', null);
+
+      expect(result.email).toBeNull();
+      // 이메일이 없으면 중복 확인 자체를 건너뛴다 (NULL 은 UQ 에 걸리지 않는다).
+      expect(userRepo.findOne).toHaveBeenCalledTimes(1);
+    });
+
+    it('같은 이메일이 다른 소셜로 이미 가입돼 있으면 409 (500 아님)', async () => {
+      userRepo.findOne
+        .mockResolvedValueOnce(null) // 애플 계정으로는 가입 이력 없음
+        .mockResolvedValueOnce({ ...mockUser, platform: Platform.GOOGLE } as User); // 이메일 주인
+
+      await expect(
+        service.findOrCreate(Platform.APPLE, 'apple-sub-1', 'test@example.com'),
+      ).rejects.toMatchObject({
+        response: { code: 'EMAIL_ALREADY_REGISTERED', platform: Platform.GOOGLE },
+      });
+      expect(userRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('사전 확인 이후에 끼어든 이메일 중복도 409 로 바꾼다', async () => {
+      userRepo.findOne
+        .mockResolvedValueOnce(null) // 소셜 계정 조회
+        .mockResolvedValueOnce(null) // 이메일 사전 확인 통과
+        .mockResolvedValueOnce(null) // INSERT 실패 후 소셜 계정 재조회 — 경합 아님
+        .mockResolvedValueOnce({ ...mockUser, platform: Platform.NAVER } as User); // 이메일 주인
+      userRepo.create.mockReturnValue(mockUser as User);
+      userRepo.save.mockRejectedValue({ code: '23505' });
+
+      await expect(
+        service.findOrCreate(Platform.APPLE, 'apple-sub-1', 'test@example.com'),
+      ).rejects.toMatchObject({
+        response: { code: 'EMAIL_ALREADY_REGISTERED', platform: Platform.NAVER },
+      });
+    });
+
+    it('같은 소셜 계정이 동시에 가입되면 먼저 만들어진 row 를 쓴다', async () => {
+      userRepo.findOne
+        .mockResolvedValueOnce(null) // 소셜 계정 조회
+        .mockResolvedValueOnce(null) // 이메일 사전 확인
+        .mockResolvedValueOnce(mockUser as User); // 경합에서 진 뒤 재조회
+      userRepo.create.mockReturnValue(mockUser as User);
+      userRepo.save.mockRejectedValue({ driverError: { code: '23505' } });
+
+      const result = await service.findOrCreate(
+        Platform.GOOGLE,
+        'google-123',
+        'test@example.com',
+      );
+
+      expect(result).toEqual(mockUser);
+    });
+
+    it('이메일 없이 가입한 계정에 나중에 이메일이 오면 채워 넣는다', async () => {
+      userRepo.findOne.mockResolvedValue({ ...mockUser, email: null } as User);
+
+      const result = await service.findOrCreate(
+        Platform.APPLE,
+        'apple-sub-1',
+        'late@example.com',
+      );
+
+      expect(userRepo.update).toHaveBeenCalledWith('user-123', { email: 'late@example.com' });
+      expect(result.email).toBe('late@example.com');
+    });
+
+    it('이메일 백필이 중복으로 실패해도 로그인은 된다', async () => {
+      userRepo.findOne.mockResolvedValue({ ...mockUser, email: null } as User);
+      userRepo.update.mockRejectedValue({ code: '23505' });
+
+      const result = await service.findOrCreate(
+        Platform.APPLE,
+        'apple-sub-1',
+        'taken@example.com',
+      );
+
+      expect(result.email).toBeNull();
+    });
+
+    it('이미 이메일이 있으면 덮어쓰지 않는다', async () => {
+      userRepo.findOne.mockResolvedValue(mockUser as User);
+
+      await service.findOrCreate(Platform.GOOGLE, 'google-123', 'other@example.com');
+
+      expect(userRepo.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateMe', () => {

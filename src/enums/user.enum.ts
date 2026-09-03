@@ -11,6 +11,7 @@ export enum UserType {
 export enum Platform {
   NAVER = "naver",
   GOOGLE = "google",
+  APPLE = "apple",
 }
 
 export enum AgeRange {

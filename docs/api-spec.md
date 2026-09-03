@@ -22,7 +22,15 @@ Authorization: Bearer <access_token>
 | --- | --- | --- |
 | `access_token` (일반 유저) | 30분 | `Authorization: Bearer` 헤더 |
 | `access_token` (어드민) | 3일 | `Authorization: Bearer` 헤더 |
-| `refresh_token` | 180일 | httpOnly 쿠키 (서버가 자동으로 설정/삭제) |
+| `refresh_token` | 180일 | httpOnly 쿠키 (서버가 자동으로 설정/삭제). 쿠키를 못 쓰는 앱은 응답 body 의 `refreshToken` 을 저장해 사용 |
+
+### 비로그인(게스트) 조회
+
+아래 요약표에서 권한이 **`선택`** 인 엔드포인트는 계정 없이도 조회할 수 있습니다.
+
+- `Authorization` 헤더를 **아예 보내지 않으면** 게스트로 처리됩니다. 이때 `isLiked` 같은 개인화 필드는 항상 `false` 입니다.
+- 헤더를 보냈다면 만료·위조 토큰은 그대로 `401` 입니다. 게스트로 조용히 강등되지 않으니, 클라이언트는 평소대로 토큰을 재발급하면 됩니다.
+- 글쓰기·댓글·좋아요·신고는 로그인 필수입니다.
 
 ---
 
@@ -58,6 +66,7 @@ Authorization: Bearer <access_token>
 | --- | --- |
 | `naver` | 네이버 |
 | `google` | 구글 |
+| `apple` | 애플 |
 
 ### `memberStatus`
 
@@ -254,6 +263,7 @@ Authorization: Bearer <access_token>
 |  | GET | /auth/google/callback | - | 구글 OAuth 콜백 |
 |  | GET | /auth/naver | - | 네이버 로그인 시작 |
 |  | GET | /auth/naver/callback | - | 네이버 OAuth 콜백 |
+|  | POST | /auth/apple | - | 애플 로그인 (앱이 identity token 전달) |
 |  | POST | /auth/refresh | - | 토큰 재발급 |
 |  | POST | /auth/logout | - | 로그아웃 |
 | **유저** | GET | /users/me | 인증 | 내 프로필 조회 |
@@ -266,16 +276,16 @@ Authorization: Bearer <access_token>
 |  | GET | /nicknames/candidates | 인증 | 추천 후보 목록 조회 |
 |  | POST | /nicknames/issue | 인증 | 랜덤 닉네임 추천 (점유 안 함) |
 |  | POST | /nicknames/register | 인증 | 입력한 닉네임 점유(확정) |
-| **게시판** | GET | /boards | 인증 | 게시글 목록 |
-|  | GET | /boards/categories | 인증 | 카테고리 목록 |
-|  | GET | /boards/:id | 인증 | 게시글 상세 |
+| **게시판** | GET | /boards | 선택 | 게시글 목록 |
+|  | GET | /boards/categories | 선택 | 카테고리 목록 |
+|  | GET | /boards/:id | 선택 | 게시글 상세 (비로그인 시 `isLiked=false`) |
 |  | POST | /boards | 인증 | 게시글 작성 |
 |  | PATCH | /boards/:id | 작성자/관리자 | 게시글 수정 |
 |  | DELETE | /boards/:id | 작성자/관리자 | 게시글 삭제 |
 |  | POST | /boards/:id/like | 인증 | 좋아요 |
 |  | DELETE | /boards/:id/like | 인증 | 좋아요 취소 |
 |  | POST | /boards/:id/report | 인증 | 게시글 신고 |
-| **댓글** | GET | /boards/:boardId/comments | 인증 | 댓글 목록 (스레드 형식) |
+| **댓글** | GET | /boards/:boardId/comments | 선택 | 댓글 목록 (스레드 형식, 비로그인 시 `isLiked=false`) |
 |  | POST | /boards/:boardId/comments | 인증 | 댓글/대댓글 작성 |
 |  | PATCH | /boards/:boardId/comments/:commentId | 작성자/관리자 | 댓글 수정 |
 |  | DELETE | /boards/:boardId/comments/:commentId | 작성자/관리자 | 댓글 삭제 |
@@ -292,9 +302,9 @@ Authorization: Bearer <access_token>
 |  | DELETE | /contents/:id | 관리자 | 콘텐츠 삭제 (symbol 타입이면 순서 자동 재편) |
 | **시청 기록** | GET | /watch-history | 인증 | 시청 기록 목록 |
 |  | POST | /watch-history | 인증 | 시청 기록 저장 |
-| **챌린지** | GET | /challenges | 인증 | 챌린지 목록 |
+| **챌린지** | GET | /challenges | 선택 | 챌린지 목록 |
 |  | GET | /challenges/my | 인증 | 내 챌린지 목록 |
-|  | GET | /challenges/:id | 인증 | 챌린지 상세 |
+|  | GET | /challenges/:id | 선택 | 챌린지 상세 |
 |  | POST | /challenges | 인증 | 챌린지 등록 |
 | **포인트** | GET | /points/wallet | 인증 | 포인트 지갑 조회 |
 |  | GET | /points/transactions | 인증 | 거래 내역 조회 |

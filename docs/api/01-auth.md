@@ -1,5 +1,7 @@
 # 1. SNS 로그인 인증 API
 
+지원 플랫폼: 구글, 네이버(웹 OAuth 리다이렉트), 애플(앱이 토큰 전달).
+
 ## 1.1 `GET /auth/google`
 
 구글 OAuth를 시작합니다. 유저의 브라우저를 구글 로그인 페이지로 리다이렉트합니다.
@@ -90,7 +92,82 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/; Max-Age=25
 
 ---
 
-## 1.5 `POST /auth/refresh`
+## 1.5 `POST /auth/apple`
+
+애플 로그인. 앱이 애플에서 받은 identity token 을 서버로 보내면, 서버가 애플 공개키(JWKS)로 서명·`iss`·`aud`·만료를 검증하고 세션을 발급합니다.
+
+> **다른 소셜 로그인과 다른 점**
+> 구글/네이버는 인앱 브라우저로 OAuth를 처리하고 콜백 리다이렉트로 토큰을 넘기지만, 애플 로그인은 네이티브 다이얼로그라 브라우저를 거치지 않습니다. 그래서 쿠키를 쓸 수 없고 `refreshToken` 을 **응답 body 로 항상 내려줍니다.** 앱은 이 값을 저장해 두었다가 `POST /auth/refresh` 에 body 로 보냅니다.
+
+**Request**
+
+- Headers: 없음
+- Query Parameters: 없음
+- Body
+
+    ```json
+    {
+      "identityToken": "eyJraWQiOiJXNldjT0tCIiwiYWxnIjoiUlMyNTYifQ...",
+      "nonce": "raw-nonce-string",
+      "email": "user@privaterelay.appleid.com"
+    }
+    ```
+
+    | 필드 | 타입 | 필수 | 설명 |
+    | --- | --- | --- | --- |
+    | `identityToken` | string | Yes | `ASAuthorizationAppleIDCredential.identityToken` 값 (JWT) |
+    | `nonce` | string | No | 인증 요청에 넣은 nonce 원문. 보내면 토큰의 `nonce` 클레임과 일치하는지 검증합니다. |
+    | `email` | string | No | 애플이 최초 1회 credential 로만 내려준 이메일. identity token 에 이메일이 없을 때만 사용합니다. |
+
+**Response (200)**
+
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refreshToken": "a1b2c3...",
+  "surveyRequired": true
+}
+```
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `accessToken` | string | 액세스 토큰 (30분) |
+| `refreshToken` | string | 리프레시 토큰 (180일). 앱은 반드시 저장해야 합니다. |
+| `surveyRequired` | boolean | 설문 미완료 여부. `true` 면 설문 화면으로 보냅니다. |
+
+**이메일에 대해**
+
+애플은 이메일을 **최초 인증 1회만** 주거나, 유저가 "이메일 가리기"를 선택하면 릴레이 주소(`@privaterelay.appleid.com`)를 주거나, 아예 주지 않습니다. 서버는 애플 유저 ID(`sub`)로 계정을 식별하므로 **이메일이 없어도 가입과 재로그인이 정상 동작합니다.** 이메일 없이 가입된 계정에 나중에 이메일이 들어오면 그때 채워 넣습니다.
+
+**Errors**
+
+| **상태 코드** | **errorMessage** |
+| --- | --- |
+| 401 | "유효하지 않은 애플 토큰입니다." |
+| 401 | "애플 로그인 설정이 올바르지 않습니다." (서버에 `APPLE_CLIENT_ID` 미설정) |
+| 409 | "이미 구글 계정으로 가입된 이메일입니다. 구글 로그인을 이용해주세요." |
+
+409 응답 body 에는 클라이언트가 분기할 수 있도록 코드와 기존 가입 플랫폼이 함께 담깁니다. (`platform` 은 `google` \| `naver` \| `apple`, 판별 불가 시 `null`)
+
+```json
+{
+  "code": "EMAIL_ALREADY_REGISTERED",
+  "platform": "google",
+  "message": "이미 구글 계정으로 가입된 이메일입니다. 구글 로그인을 이용해주세요."
+}
+```
+
+> 이 409는 구글/네이버 로그인에서도 동일하게 발생합니다. 같은 이메일은 소셜 플랫폼을 통틀어 회원 계정 하나에만 붙습니다. (기존에는 이 경우 500이 났습니다.)
+
+**서버 환경변수**
+
+| 이름 | 설명 |
+| --- | --- |
+| `APPLE_CLIENT_ID` | 허용할 audience. 앱 번들 ID이며, 웹 서비스 ID도 함께 쓸 경우 콤마로 나열합니다. |
+
+---
+
+## 1.6 `POST /auth/refresh`
 
 리프레시 토큰을 사용해 새 액세스 토큰을 발급받습니다.
 
@@ -133,7 +210,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/; Max-Age=25
 
 ---
 
-## 1.6 `POST /auth/logout`
+## 1.7 `POST /auth/logout`
 
 로그아웃 처리 (리프레시 토큰 무효화)
 

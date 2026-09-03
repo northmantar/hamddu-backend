@@ -6,13 +6,15 @@
 
 챌린지 목록을 조회합니다.
 
+> **비로그인 조회 가능.** `Authorization` 헤더를 생략하면 게스트로 조회됩니다. 헤더를 보낼 경우에는 유효한 토큰이어야 하며, 만료·위조 토큰은 그대로 401입니다. (`GET /challenges/my` 는 로그인 필수입니다.)
+
 **Request**
 
 - Headers:
 
     | **헤더** | **값** | **필수** |
     | --- | --- | --- |
-    | Authorization | Bearer | Yes |
+    | Authorization | Bearer | No |
 - Query Parameters:
 
     | **파라미터** | **타입** | **필수** | **설명** |
@@ -107,13 +109,15 @@
 
 챌린지 상세를 조회합니다.
 
+> **비로그인 조회 가능.** `Authorization` 헤더를 생략하면 게스트로 조회됩니다.
+
 **Request**
 
 - Headers:
 
     | **헤더** | **값** | **필수** |
     | --- | --- | --- |
-    | Authorization | Bearer | Yes |
+    | Authorization | Bearer | No |
 - Path Parameters:
 
     | **파라미터** | **타입** | **필수** | **설명** |

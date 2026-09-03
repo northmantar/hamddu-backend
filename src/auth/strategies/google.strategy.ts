@@ -23,7 +23,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   ): void {
     const result: OAuthProfile = {
       providerUserId: profile.id,
-      email: profile.emails[0].value,
+      email: profile.emails?.[0]?.value ?? null,
     };
     done(null, result);
   }

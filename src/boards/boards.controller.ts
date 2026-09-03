@@ -26,6 +26,7 @@ import { CommentReportsService } from "./comment-reports.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { AdminGuard } from "../common/guards/admin.guard";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { AllowGuest } from "../common/decorators/allow-guest.decorator";
 import { JwtPayload } from "../auth/interfaces/jwt-payload.interface";
 import { CreateBoardDto } from "./dto/create-board.dto";
 import { UpdateBoardDto } from "./dto/update-board.dto";
@@ -68,8 +69,12 @@ export class BoardsController {
 
   // ==================== 게시판 API ====================
 
-  @ApiOperation({ summary: "게시글 목록 조회" })
+  @ApiOperation({
+    summary: "게시글 목록 조회",
+    description: "비로그인 조회 가능. 토큰을 보내면 검증한다.",
+  })
   @ApiResponse({ status: 200, description: "게시글 목록 반환" })
+  @AllowGuest()
   @Get()
   async findAll(
     @Query() query: BoardQueryDto,
@@ -81,25 +86,35 @@ export class BoardsController {
     };
   }
 
-  @ApiOperation({ summary: "게시판 카테고리 목록 조회" })
+  @ApiOperation({
+    summary: "게시판 카테고리 목록 조회",
+    description: "비로그인 조회 가능.",
+  })
   @ApiResponse({ status: 200, description: "카테고리 목록 반환" })
+  @AllowGuest()
   @Get("categories")
   async findCategories(): Promise<{ data: CategoryResponseDto[] }> {
     const categories = await this.boardsService.findAllCategories();
     return { data: categories.map(CategoryResponseDto.from) };
   }
 
-  @ApiOperation({ summary: "게시글 상세 조회" })
+  @ApiOperation({
+    summary: "게시글 상세 조회",
+    description: "비로그인 조회 가능. 이때 isLiked 는 항상 false 로 내려간다.",
+  })
   @ApiParam({ name: "id", description: "게시글 ID" })
   @ApiResponse({ status: 200, description: "게시글 상세 반환" })
   @ApiResponse({ status: 404, description: "게시글을 찾을 수 없음" })
+  @AllowGuest()
   @Get(":id")
   async findOne(
     @Param("id", ParseUUIDPipe) id: string,
-    @CurrentUser() payload: JwtPayload,
+    @CurrentUser() payload?: JwtPayload,
   ): Promise<BoardDetailDto> {
     const board = await this.boardsService.findById(id);
-    const isLiked = await this.boardsService.isLikedByUser(id, payload.sub);
+    const isLiked = payload
+      ? await this.boardsService.isLikedByUser(id, payload.sub)
+      : false;
     return BoardDetailDto.fromWithLike(board, isLiked);
   }
 
@@ -201,16 +216,20 @@ export class BoardsController {
 
   // ==================== 댓글 API ====================
 
-  @ApiOperation({ summary: "댓글 목록 조회 (스레드 형식)" })
+  @ApiOperation({
+    summary: "댓글 목록 조회 (스레드 형식)",
+    description: "비로그인 조회 가능. 이때 isLiked 는 항상 false 로 내려간다.",
+  })
   @ApiParam({ name: "boardId", description: "게시글 ID" })
   @ApiResponse({ status: 200, description: "댓글 목록 반환" })
+  @AllowGuest()
   @Get(":boardId/comments")
   async findComments(
     @Param("boardId", ParseUUIDPipe) boardId: string,
-    @CurrentUser() payload: JwtPayload,
     @Query() query: PaginationQueryDto,
+    @CurrentUser() payload?: JwtPayload,
   ): Promise<{ data: CommentResponseDto[]; meta: PaginationMeta }> {
-    return this.commentsService.findAll(boardId, payload.sub, query);
+    return this.commentsService.findAll(boardId, payload?.sub ?? null, query);
   }
 
   @ApiOperation({ summary: "댓글/대댓글 작성" })

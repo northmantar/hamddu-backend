@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
+import { AppleIdentityService } from './apple-identity.service';
 import { Platform, UserType } from '@enums/user.enum';
 import { User } from '@entities/user.entity';
 
@@ -15,6 +16,7 @@ describe('AuthService', () => {
   let usersService: jest.Mocked<UsersService>;
   let jwtService: jest.Mocked<JwtService>;
   let redisService: jest.Mocked<RedisService>;
+  let appleIdentity: { verifyIdentityToken: jest.Mock };
 
   const mockUser: Partial<User> = {
     id: 'user-123',
@@ -50,12 +52,15 @@ describe('AuthService', () => {
       smembers: jest.fn(),
     };
 
+    appleIdentity = { verifyIdentityToken: jest.fn() };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
         { provide: JwtService, useValue: mockJwtService },
         { provide: RedisService, useValue: mockRedisService },
+        { provide: AppleIdentityService, useValue: appleIdentity },
       ],
     }).compile();
 
@@ -81,6 +86,74 @@ describe('AuthService', () => {
         'google-123',
         'test@example.com',
       );
+    });
+  });
+
+  describe('loginWithApple', () => {
+    it('토큰의 sub 로 가입/로그인하고 세션을 발급한다', async () => {
+      appleIdentity.verifyIdentityToken.mockResolvedValue({
+        sub: 'apple-sub-1',
+        email: 'apple@example.com',
+        email_verified: 'true',
+      });
+      usersService.findOrCreate.mockResolvedValue({
+        ...mockUser,
+        surveyCompletedAt: null,
+      } as User);
+      jwtService.sign.mockReturnValue('access-token');
+
+      const result = await service.loginWithApple({ identityToken: 'token' });
+
+      expect(appleIdentity.verifyIdentityToken).toHaveBeenCalledWith('token', undefined);
+      expect(usersService.findOrCreate).toHaveBeenCalledWith(
+        Platform.APPLE,
+        'apple-sub-1',
+        'apple@example.com',
+      );
+      expect(result.tokens.accessToken).toBe('access-token');
+      expect(result.tokens.refreshToken).toBeDefined();
+    });
+
+    it('토큰에 이메일이 없으면 body 로 받은 이메일을 쓴다', async () => {
+      appleIdentity.verifyIdentityToken.mockResolvedValue({ sub: 'apple-sub-1' });
+      usersService.findOrCreate.mockResolvedValue(mockUser as User);
+      jwtService.sign.mockReturnValue('access-token');
+
+      await service.loginWithApple({
+        identityToken: 'token',
+        email: 'fallback@example.com',
+      });
+
+      expect(usersService.findOrCreate).toHaveBeenCalledWith(
+        Platform.APPLE,
+        'apple-sub-1',
+        'fallback@example.com',
+      );
+    });
+
+    it('이메일이 아예 없어도 로그인된다', async () => {
+      appleIdentity.verifyIdentityToken.mockResolvedValue({ sub: 'apple-sub-1' });
+      usersService.findOrCreate.mockResolvedValue(mockUser as User);
+      jwtService.sign.mockReturnValue('access-token');
+
+      await service.loginWithApple({ identityToken: 'token' });
+
+      expect(usersService.findOrCreate).toHaveBeenCalledWith(
+        Platform.APPLE,
+        'apple-sub-1',
+        null,
+      );
+    });
+
+    it('토큰 검증에 실패하면 세션을 발급하지 않는다', async () => {
+      appleIdentity.verifyIdentityToken.mockRejectedValue(
+        new UnauthorizedException('유효하지 않은 애플 토큰입니다.'),
+      );
+
+      await expect(service.loginWithApple({ identityToken: 'bad' })).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(usersService.findOrCreate).not.toHaveBeenCalled();
     });
   });
 

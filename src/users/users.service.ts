@@ -15,7 +15,8 @@ import { NicknameNoun } from '@entities/nickname-noun.entity';
 import { Media } from '@entities/media.entity';
 import { DeviceToken } from '@entities/device-token.entity';
 import { Platform, UserStatus, UserType } from '../enums/user.enum';
-import { WITHDRAWN_NAME } from './user-display';
+import { isUniqueViolation } from '../common/db-errors';
+import { PLATFORM_LABELS, WITHDRAWN_NAME } from './user-display';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { SurveyDto } from './dto/survey.dto';
 import { RedisService } from '../redis/redis.service';
@@ -59,14 +60,19 @@ export class UsersService {
   async findOrCreate(
     platform: Platform,
     platformUserId: string,
-    email: string,
+    email: string | null,
   ): Promise<User> {
     // 서비스 로그인은 항상 MEMBER row만 찾고/만든다. 같은 소셜 계정이 admin으로 승격돼도
     // 어드민 row를 재사용하지 않고 별도 member row를 생성한다.
     const existing = await this.userRepo.findOne({
       where: { platform, platformUserId, type: UserType.MEMBER },
     });
-    if (existing) return existing;
+    if (existing) {
+      await this.backfillEmail(existing, email);
+      return existing;
+    }
+
+    if (email) await this.assertEmailAvailable(email);
 
     const user = this.userRepo.create({
       platform,
@@ -74,7 +80,28 @@ export class UsersService {
       email,
       type: UserType.MEMBER,
     });
-    const saved = await this.userRepo.save(user);
+
+    let saved: User;
+    try {
+      saved = await this.userRepo.save(user);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+
+      // 같은 소셜 계정으로 동시에 두 번 로그인한 경우 — 먼저 만들어진 row를 쓴다.
+      const raced = await this.userRepo.findOne({
+        where: { platform, platformUserId, type: UserType.MEMBER },
+      });
+      if (raced) return raced;
+
+      // 남은 위반은 UQ(email, type). 위 사전 확인과 INSERT 사이에 끼어든 가입이다.
+      // 이메일이 없으면 그 제약에 걸릴 수 없으므로 원인을 감추지 말고 그대로 올린다.
+      if (!email) throw err;
+
+      const owner = await this.userRepo.findOne({
+        where: { email, type: UserType.MEMBER },
+      });
+      throw this.emailConflict(owner?.platform ?? null);
+    }
 
     // 회원가입 보상 (포인트 + XP 큐로 fan-out)
     await this.rewardsService.enqueueReward({
@@ -85,6 +112,42 @@ export class UsersService {
     });
 
     return saved;
+  }
+
+  /**
+   * 애플은 이메일을 최초 인증 1회만 내려준다. 그때 못 받았다가 나중에 받으면 채워 넣는다.
+   * 이미 이메일이 있거나 다른 계정이 선점했으면 로그인 자체는 막지 않고 그냥 넘어간다.
+   */
+  private async backfillEmail(user: User, email: string | null): Promise<void> {
+    if (!email || user.email) return;
+
+    try {
+      await this.userRepo.update(user.id, { email });
+      user.email = email;
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+    }
+  }
+
+  /** UQ(email, type) 위반은 500이 되므로, 다른 소셜로 이미 가입된 이메일이면 409로 알린다. */
+  private async assertEmailAvailable(email: string): Promise<void> {
+    const owner = await this.userRepo.findOne({
+      where: { email, type: UserType.MEMBER },
+    });
+    if (owner) throw this.emailConflict(owner.platform);
+  }
+
+  /** 어느 소셜로 가입돼 있는지 알려 줘야 앱이 "구글로 로그인하세요"를 띄울 수 있다. */
+  private emailConflict(platform: Platform | null): ConflictException {
+    const label = platform ? PLATFORM_LABELS[platform] : null;
+
+    return new ConflictException({
+      code: 'EMAIL_ALREADY_REGISTERED',
+      platform,
+      message: label
+        ? `이미 ${label} 계정으로 가입된 이메일입니다. ${label} 로그인을 이용해주세요.`
+        : '이미 다른 방법으로 가입된 이메일입니다.',
+    });
   }
 
   /** 내 프로필 수정 (닉네임 / 프로필 이미지). 전달된 필드만 반영된다. */

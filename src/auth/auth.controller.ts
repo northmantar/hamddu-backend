@@ -37,6 +37,7 @@ import { SetAdminPasswordDto } from './dto/set-admin-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResetAdminPasswordDto } from './dto/reset-admin-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { AppleLoginDto } from './dto/apple-login.dto';
 import { Throttle } from '@nestjs/throttler';
 import { AdminGuard } from '../common/guards/admin.guard';
 import {
@@ -92,6 +93,50 @@ export class AuthController {
   @UseGuards(AuthGuard('naver'))
   async naverCallback(@Req() req: Request, @Res() res: Response): Promise<void> {
     await this.finishOAuthLogin(req.user as OAuthProfile, Platform.NAVER, res);
+  }
+
+  // ── Apple ────────────────────────────────────────────────────────────────────
+
+  @ApiOperation({
+    summary: '애플 로그인 (네이티브 앱)',
+    description:
+      '앱이 애플에서 받은 identity token 을 검증하고 세션을 발급한다. ' +
+      '애플 로그인은 인앱 브라우저를 거치지 않아 쿠키를 못 쓰므로 refreshToken 을 body 로도 돌려준다. ' +
+      '애플이 이메일을 안 주는 경우에도 가입·재로그인은 정상 동작한다.',
+  })
+  @ApiBody({ type: AppleLoginDto })
+  @ApiResponse({
+    status: 200,
+    description: '로그인 성공',
+    schema: {
+      example: {
+        accessToken: 'eyJ...',
+        refreshToken: 'a1b2c3...',
+        surveyRequired: true,
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: '유효하지 않은 애플 토큰' })
+  @ApiResponse({
+    status: 409,
+    description: '같은 이메일이 다른 소셜 계정으로 이미 가입됨 (code: EMAIL_ALREADY_REGISTERED)',
+  })
+  @Post('apple')
+  @HttpCode(HttpStatus.OK)
+  async appleLogin(
+    @Body() dto: AppleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ accessToken: string; refreshToken: string; surveyRequired: boolean }> {
+    const { user, tokens } = await this.authService.loginWithApple(dto);
+
+    // 웹에서 같은 엔드포인트를 쓸 때를 위해 쿠키도 심어 둔다. 앱은 body 값을 저장해 쓴다.
+    res.cookie(COOKIE_NAME, tokens.refreshToken, cookieOptions(this.config));
+
+    return {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      surveyRequired: !user.surveyCompletedAt,
+    };
   }
 
   // ── Token management ─────────────────────────────────────────────────────────

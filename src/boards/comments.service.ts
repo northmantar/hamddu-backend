@@ -59,9 +59,10 @@ export class CommentsService {
     return comment;
   }
 
+  /** memberId 가 null 이면 비로그인 조회 — 좋아요 여부는 조회하지 않고 전부 false 로 내려간다. */
   async findAll(
     boardId: string,
-    memberId: string,
+    memberId: string | null,
     query: PaginationQueryDto,
   ): Promise<{ data: CommentResponseDto[]; meta: PaginationMeta }> {
     await this.findBoardOrFail(boardId);
@@ -97,7 +98,7 @@ export class CommentsService {
     const allCommentIds = [...rootIds, ...childComments.map((c) => c.id)];
     const likedCommentIds = new Set<string>();
 
-    if (allCommentIds.length > 0) {
+    if (memberId && allCommentIds.length > 0) {
       const likes = await this.commentLikeRepo
         .createQueryBuilder("like")
         .where("like.commentId IN (:...commentIds)", { commentIds: allCommentIds })

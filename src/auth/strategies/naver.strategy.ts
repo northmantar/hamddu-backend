@@ -10,7 +10,8 @@ interface NaverProfileResponse {
   message: string;
   response: {
     id: string;
-    email: string;
+    /** 유저가 이메일 제공에 동의하지 않으면 내려오지 않는다. */
+    email?: string;
     name?: string;
   };
 }
@@ -34,7 +35,7 @@ export class NaverStrategy extends PassportStrategy(Strategy, 'naver') {
     );
     return {
       providerUserId: data.response.id,
-      email: data.response.email,
+      email: data.response.email ?? null,
     };
   }
 }

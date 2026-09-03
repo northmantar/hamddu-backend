@@ -11,6 +11,8 @@ import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
 import { Platform, UserType } from '@enums/user.enum';
 import { OAuthProfile } from './interfaces/oauth-profile.interface';
+import { AppleIdentityService } from './apple-identity.service';
+import { AppleLoginDto } from './dto/apple-login.dto';
 import { User } from '@entities/user.entity';
 const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 180; // 180 days
 const ADMIN_ACCESS_TOKEN_TTL = '3d';
@@ -26,10 +28,25 @@ export class AuthService {
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly redis: RedisService,
+    private readonly appleIdentity: AppleIdentityService,
   ) {}
 
   async handleOAuthLogin(platform: Platform, profile: OAuthProfile) {
     return this.usersService.findOrCreate(platform, profile.providerUserId, profile.email);
+  }
+
+  /**
+   * 애플 네이티브 로그인. 앱이 받은 identity token 을 검증해 세션을 발급한다.
+   * 애플은 이메일을 최초 1회만 주거나 아예 주지 않으므로 이메일 없이도 가입·재로그인된다.
+   */
+  async loginWithApple(dto: AppleLoginDto): Promise<{ user: User; tokens: TokenPair }> {
+    const claims = await this.appleIdentity.verifyIdentityToken(dto.identityToken, dto.nonce);
+    const email = AppleIdentityService.extractEmail(claims) ?? dto.email ?? null;
+
+    const user = await this.usersService.findOrCreate(Platform.APPLE, claims.sub, email);
+    const tokens = await this.issueTokens(user.id);
+
+    return { user, tokens };
   }
 
   async issueTokens(userId: string): Promise<TokenPair> {

@@ -18,6 +18,7 @@ import {
 import { ChallengesService } from "./challenges.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { AllowGuest } from "../common/decorators/allow-guest.decorator";
 import { JwtPayload } from "../auth/interfaces/jwt-payload.interface";
 import { CreateChallengeDto } from "./dto/create-challenge.dto";
 import { ChallengeQueryDto } from "./dto/challenge-query.dto";
@@ -36,8 +37,12 @@ import {
 export class ChallengesController {
   constructor(private readonly challengesService: ChallengesService) {}
 
-  @ApiOperation({ summary: "챌린지 목록 조회" })
+  @ApiOperation({
+    summary: "챌린지 목록 조회",
+    description: "비로그인 조회 가능. 토큰을 보내면 검증한다.",
+  })
   @ApiResponse({ status: 200, description: "챌린지 목록 반환" })
+  @AllowGuest()
   @Get()
   async findAll(
     @Query() query: ChallengeQueryDto,
@@ -63,10 +68,14 @@ export class ChallengesController {
     };
   }
 
-  @ApiOperation({ summary: "챌린지 상세 조회" })
+  @ApiOperation({
+    summary: "챌린지 상세 조회",
+    description: "비로그인 조회 가능.",
+  })
   @ApiParam({ name: "id", description: "챌린지 ID" })
   @ApiResponse({ status: 200, description: "챌린지 상세 반환" })
   @ApiResponse({ status: 404, description: "챌린지를 찾을 수 없음" })
+  @AllowGuest()
   @Get(":id")
   async findOne(@Param("id", ParseUUIDPipe) id: string): Promise<ChallengeDetailDto> {
     const challenge = await this.challengesService.findById(id);

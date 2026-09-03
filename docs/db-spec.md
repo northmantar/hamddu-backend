@@ -358,9 +358,9 @@
 | id | uuid_short() | **`<<pkey>>`** 회원 ID |
 | status | enum | 유저 상태 (`active` | `withdrawn`) |
 | type | enum | 유저 유형 (`admin` | `member`) |
-| platform_user_id | varchar | 플랫폼 유저 ID |
-| platform | varchar | 가입 플랫폼(kakao, naver, google) |
-| email | varchar | 가입 이메일(*암호화 고려) |
+| platform_user_id | varchar | 플랫폼 유저 ID (애플은 identity token 의 `sub`) |
+| platform | enum | 가입 플랫폼 (`naver` \| `google` \| `apple`) |
+| email | varchar | 가입 이메일 (nullable, *암호화 고려). 애플은 이메일을 최초 1회만 주거나 아예 주지 않아 NULL 일 수 있다. |
 | name | varchar | 유저명(*암호화 고려) |
 | nickname | varchar | `<<unique>>` 유저 닉네임 (전역 유일, 닉네임 점유의 기준. `register`/닉네임 변경 시 이 컬럼에 기록) |
 | age | enum | 유저 연령대 (`1418` ~ `50+`) |
@@ -371,6 +371,11 @@
 | survey_completed_at | timestamp | 설문 완료 일시 |
 | created_at | timestamp | 유저 생성 일시 |
 | withdrawn_at | timestamp | 유저 탈퇴 일시 |
+
+- `UNIQUE(platform, platform_user_id, type)` — 같은 소셜 계정이 admin/member row로 공존할 수 있다.
+- `UNIQUE(email, type)` — 같은 이메일은 회원 계정 하나에만 붙는다. 다른 소셜로 재가입을 시도하면 `409 EMAIL_ALREADY_REGISTERED`(응답에 기존 가입 `platform` 포함)로 막는다. 이메일이 NULL 인 행은 PG 특성상 제약에 걸리지 않으므로 애플 가입과 탈퇴 회원 여럿이 공존한다.
+- 탈퇴 시 `email`/`platform_user_id`/`nickname` 을 NULL 로 비우므로 재가입이 막히지 않는다.
+- `platform` enum 에 `apple` 추가: 마이그레이션 `1751500000000`.
 
 ### 닉네임 형용사 테이블 (`nickname_adjectives`)
 

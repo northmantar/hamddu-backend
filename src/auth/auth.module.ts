@@ -8,6 +8,7 @@ import { GoogleStrategy } from './strategies/google.strategy';
 import { NaverStrategy } from './strategies/naver.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { SurveyCompletedGuard } from './guards/survey-completed.guard';
+import { AppleIdentityService } from './apple-identity.service';
 import { UsersModule } from '../users/users.module';
 
 @Module({
@@ -26,6 +27,7 @@ import { UsersModule } from '../users/users.module';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AppleIdentityService,
     GoogleStrategy,
     NaverStrategy,
     JwtStrategy,
