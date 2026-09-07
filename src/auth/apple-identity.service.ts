@@ -68,7 +68,11 @@ export class AppleIdentityService {
     let claims: AppleIdTokenClaims;
     try {
       claims = await this.jwtService.verifyAsync<AppleIdTokenClaims>(identityToken, {
-        publicKey: publicKey.export({ type: 'spki', format: 'pem' }) as string,
+        // 애플 공개키는 `publicKey` 가 아니라 `secret` 으로 넘겨야 한다.
+        // JwtService 는 키를 고를 때 `options.secret → 모듈의 secret → options.publicKey`
+        // 순으로 보므로, JwtModule 에 JWT_SECRET 이 있으면 publicKey 가 무시되고
+        // HMAC 용 시크릿으로 RS256 을 검증하려다 항상 실패한다.
+        secret: publicKey.export({ type: 'spki', format: 'pem' }) as string,
         algorithms: ['RS256'],
         issuer: APPLE_ISSUER,
         audience: audiences,
