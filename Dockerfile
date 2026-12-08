@@ -1,5 +1,5 @@
 # ────── Build stage: Backend ─────────────────────────────────────
-FROM node:20-alpine AS backend-builder
+FROM node:24-alpine AS backend-builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build
 
 # ────── Build stage: Admin ───────────────────────────────────────
-FROM node:20-alpine AS admin-builder
+FROM node:24-alpine AS admin-builder
 WORKDIR /app/admin
 
 ARG NEXT_PUBLIC_API_URL
@@ -22,7 +22,7 @@ COPY admin/ ./
 RUN npm run build
 
 # ────── Production stage ─────────────────────────────────────────
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
