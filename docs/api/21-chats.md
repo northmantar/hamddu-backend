@@ -2,7 +2,14 @@
 
 ## 실행
 
-기존 서버에서 채팅을 켜려면 Compose 환경에 `CHAT_MONGO_ROOT_PASSWORD`와 `CHAT_MONGO_PASSWORD`를 지정한다. 각각 `openssl rand -hex 32`로 별도 생성한다. 앱 계정 암호는 URI에 들어가므로 16진수를 사용한다. 루트 암호는 초기화용이다.
+1. 서버의 `.env.prod`에 초기화용 `CHAT_MONGO_ROOT_PASSWORD`와 `CHAT_MONGO_PASSWORD`를 지정한다. 새 볼륨이면 각각 `openssl rand -hex 32`로 생성한다. 기존 볼륨이면 기존 값을 유지한다.
+2. 백엔드가 사용하는 Infisical 프로젝트의 `INFISICAL_ENVIRONMENT` 환경(기본값 `production`)에 아래 시크릿을 등록한다. `<password>`에는 `.env.prod`의 `CHAT_MONGO_PASSWORD` 실제 값을 넣는다. 관리자 암호는 백엔드에 제공하지 않는다.
+
+```dotenv
+CHAT_MONGODB_URI=mongodb://chat:<password>@chat-mongodb:27017/hamddu_chat?replicaSet=rs0
+```
+
+Compose는 앱에 MongoDB 접속 정보를 전달하지 않는다. 백엔드는 시작할 때 Infisical에서 URI를 읽으므로 시크릿을 변경한 뒤에는 앱을 재시작한다.
 
 ```sh
 # MongoDB만 먼저 초기화한다. chat-init은 정상 완료 시 Exited (0)으로 표시된다.

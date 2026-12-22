@@ -210,7 +210,6 @@ services:
       - "127.0.0.1:3000:3000"   # API server
       - "127.0.0.1:4000:4000"   # Admin dashboard (Next.js)
     environment:
-      CHAT_MONGODB_URI: mongodb://chat:${CHAT_MONGO_PASSWORD:-}@chat-mongodb:27017/hamddu_chat?replicaSet=rs0
       INFISICAL_SITE_URL: http://infisical:8080
       INFISICAL_PROJECT_ID: ${INFISICAL_PROJECT_ID}
       INFISICAL_ENVIRONMENT: ${INFISICAL_ENVIRONMENT:-production}

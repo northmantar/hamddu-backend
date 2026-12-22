@@ -172,5 +172,5 @@ pm2 start ecosystem.config.js
 ```
 .env (로컬/서버 환경변수)
   └── INFISICAL_* (연결 정보만)
-        └── Infisical → DB_*, JWT_*, GOOGLE_*, NAVER_*, REDIS_*, ...
+        └── Infisical → DB_*, CHAT_MONGODB_URI, JWT_*, GOOGLE_*, NAVER_*, REDIS_*, ...
 ```
