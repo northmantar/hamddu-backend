@@ -5,10 +5,15 @@
 기존 서버에서 채팅을 켜려면 Compose 환경에 `CHAT_MONGO_ROOT_PASSWORD`와 `CHAT_MONGO_PASSWORD`를 지정한다. 각각 `openssl rand -hex 32`로 별도 생성한다. 앱 계정 암호는 URI에 들어가므로 16진수를 사용한다. 루트 암호는 초기화용이다.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.chat.yml up -d --build
+# MongoDB만 먼저 초기화한다. chat-init은 정상 완료 시 Exited (0)으로 표시된다.
+docker compose --env-file .env.prod up -d chat-init
+docker compose --env-file .env.prod ps -a chat-mongodb chat-init
+
+# 채팅 API 배포 시 앱을 재빌드한다.
+docker compose --env-file .env.prod up -d --build app
 ```
 
-추가 파일은 호스트 포트를 열지 않고 단일 노드 rs0와 hamddu_chat DB 전용 계정을 초기화한다. 기존 볼륨에서는 암호를 자동 변경하지 않는다. 외부 MongoDB를 쓰는 경우 트랜잭션을 지원하는 복제 세트에 연결하고 DB 이름이 포함된 `CHAT_MONGODB_URI`를 API에 제공한다. URI가 없으면 채팅 REST는 503을 반환하고 소켓은 열리지 않는다.
+기본 Compose 파일은 호스트 포트를 열지 않고 단일 노드 rs0와 hamddu_chat DB 전용 계정을 초기화한다. 기존 chat_mongodb_data 볼륨은 그대로 사용하며 암호를 자동 변경하지 않는다. 이전에 초기화했다면 같은 프로젝트 이름과 기존 암호를 유지한다. 외부 MongoDB를 쓰는 경우 트랜잭션을 지원하는 복제 세트에 연결하고 DB 이름이 포함된 `CHAT_MONGODB_URI`를 API에 제공한다. URI가 없으면 채팅 REST는 503을 반환하고 소켓은 열리지 않는다.
 
 - MongoDB 제한은 2 CPU와 메모리 2 GiB이며 WiredTiger 캐시는 0.75 GiB다. 단일 노드는 장애 시 자동 대체되지 않는다.
 - 실시간 전송은 현재 PM2 단일 API 인스턴스를 전제로 한다. 프록시에서 아래 소켓 경로의 WebSocket 업그레이드를 허용한다.
