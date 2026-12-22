@@ -72,6 +72,10 @@ export class NotificationsService {
     }
   }
 
+  async enqueueChat(userId: string): Promise<void> {
+    await this.queue.add("chat", { userId }, { removeOnComplete: true });
+  }
+
   /** 레벨업 알림을 큐에 적재(fire-and-forget). XP 트랜잭션과 발송을 분리. */
   async enqueueLevelUp(userId: string, level: number): Promise<void> {
     await this.queue.add("level_up", { userId, level }, { removeOnComplete: true });

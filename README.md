@@ -28,8 +28,8 @@
 ### 경험치 & 레벨
 활동을 통해 경험치(XP)를 쌓고 레벨을 올릴 수 있습니다. 레벨 달성 기준은 정책 테이블로 관리되어, 기준 조정이 유연합니다.
 
-### 채팅 *(개발 예정)*
-회원 간 1:1 채팅 및 그룹 채팅을 지원할 예정입니다. 채팅 데이터는 MongoDB에 저장됩니다.
+### 1:1 채팅
+회원 간 채팅 요청과 수락, 실시간 텍스트·사진 전송, 읽음 동기화, 차단과 신고를 지원합니다. [MongoDB 설정과 앱 연동](docs/api/21-chats.md)을 참고하세요.
 
 ---
 
@@ -40,6 +40,7 @@
 | 런타임 | Node.js + TypeScript |
 | 프레임워크 | NestJS |
 | 데이터베이스 | PostgreSQL (TypeORM) |
+| 채팅 | MongoDB 8 단일 노드 복제 세트, Socket.IO 4 |
 | 캐시 / 세션 | Redis (ioredis) |
 | 인증 | JWT + Google OAuth 2.0 + Naver OAuth |
 | 시크릿 관리 | Infisical (self-hosted) |

@@ -1,3 +1,4 @@
+import { ChatsModule } from "./chats/chats.module";
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule, ConfigService } from "@nestjs/config";
@@ -134,6 +135,7 @@ import { Feedback } from "./entities/feedback.entity";
     MediaModule,
     NotificationsModule,
     FeedbacksModule,
+    ChatsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -1,0 +1,68 @@
+# docker compose -f docker-compose.yml -f docker-compose.chat.yml up -d
+volumes:
+  chat_mongodb_data:
+
+services:
+  chat-mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    networks: [hamddu-net]
+    mem_limit: 2g
+    cpus: 2.0
+    logging:
+      options: { max-size: "50m", max-file: "5" }
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${CHAT_MONGO_ROOT_PASSWORD:?required}
+    volumes:
+      - chat_mongodb_data:/data/db
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        if [ ! -s /data/db/rs.key ]; then
+          openssl rand -base64 756 > /data/db/rs.key
+        fi
+        chmod 400 /data/db/rs.key
+        chown mongodb:mongodb /data/db/rs.key
+        exec docker-entrypoint.sh mongod --bind_ip_all --replSet rs0 --keyFile /data/db/rs.key --wiredTigerCacheSizeGB 0.75
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.hello().setName === 'rs0' || db.hello().isreplicaset ? 0 : 1)"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+      start_period: 15s
+
+  chat-init:
+    image: mongo:8.0
+    networks: [hamddu-net]
+    depends_on:
+      chat-mongodb:
+        condition: service_healthy
+    environment:
+      ROOT_PASSWORD: ${CHAT_MONGO_ROOT_PASSWORD:?required}
+      APP_PASSWORD: ${CHAT_MONGO_PASSWORD:?required}
+    entrypoint:
+      - mongosh
+      - mongodb://chat-mongodb:27017/admin?directConnection=true
+      - --quiet
+      - --eval
+      - |
+        if (!db.auth("root", process.env.ROOT_PASSWORD).ok) quit(1);
+        if (!db.hello().setName) {
+          if (!rs.initiate({_id:"rs0",members:[{_id:0,host:"chat-mongodb:27017"}]}).ok) quit(1);
+        }
+        for (let i = 0; i < 60 && !db.hello().isWritablePrimary; i++) sleep(1000);
+        if (!db.hello().isWritablePrimary) quit(1);
+        const chat = db.getSiblingDB("hamddu_chat");
+        if (!chat.getUser("chat")) {
+          chat.createUser({user:"chat",pwd:process.env.APP_PASSWORD,roles:["readWrite"]});
+        }
+        if (!new Mongo("mongodb://chat-mongodb:27017/?directConnection=true").getDB("hamddu_chat").auth("chat",process.env.APP_PASSWORD).ok) quit(1);
+
+  app:
+    environment:
+      CHAT_MONGODB_URI: mongodb://chat:${CHAT_MONGO_PASSWORD:?required}@chat-mongodb:27017/hamddu_chat?replicaSet=rs0
+    depends_on:
+      chat-init:
+        condition: service_completed_successfully
