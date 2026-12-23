@@ -23,12 +23,13 @@ import { AdminGuard } from "../common/guards/admin.guard";
 import { CreateReportDto } from "../boards/dto/create-report.dto";
 import { UpdateReportDto } from "../boards/dto/update-report.dto";
 import { History, MessageKey, MuteChat, Page, ReadChat, SendText, StartChat } from "./chat.dto";
+import { ChatEnabledGuard } from "./chat-enabled.guard";
 import { ChatsService } from "./chats.service";
 
 @ApiTags("chats")
 @ApiBearerAuth()
 @Controller("chats")
-@UseGuards(JwtAuthGuard)
+@UseGuards(ChatEnabledGuard, JwtAuthGuard)
 export class ChatsController {
   constructor(private chats: ChatsService) {}
 

@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
+import { isChatEnabled } from "./chat-enabled.guard";
 import { ConfigService } from "@nestjs/config";
 import { Server } from "socket.io";
 import { IsUUID } from "class-validator";
@@ -32,7 +33,7 @@ export class ChatSocket implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    if (!this.config.get("CHAT_MONGODB_URI")) return;
+    if (!isChatEnabled(this.config) || !this.config.get("CHAT_MONGODB_URI")) return;
     const io = (this.events.server = new Server(this.host.httpAdapter.getHttpServer(), {
       path: "/api/chats/socket.io",
       transports: ["websocket"],

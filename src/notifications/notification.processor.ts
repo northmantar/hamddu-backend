@@ -1,5 +1,7 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { isChatEnabled } from "../chats/chat-enabled.guard";
 import { Job } from "bullmq";
 import { NOTIFICATION_QUEUE } from "./constants";
 import { NotificationsService } from "./notifications.service";
@@ -14,7 +16,10 @@ import { NotificationsService } from "./notifications.service";
 export class NotificationProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationProcessor.name);
 
-  constructor(private readonly service: NotificationsService) {
+  constructor(
+    private readonly service: NotificationsService,
+    private readonly config: ConfigService,
+  ) {
     super();
   }
 
@@ -23,6 +28,7 @@ export class NotificationProcessor extends WorkerHost {
       if (job.name === "campaign") {
         await this.service.runCampaign(job.data.campaignId);
       } else if (job.name === "chat") {
+        if (!isChatEnabled(this.config)) return;
         await this.service.sendToUser(job.data.userId, {
           title: "함뜨",
           body: "새 메시지가 도착했어요.",

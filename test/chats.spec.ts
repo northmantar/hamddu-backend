@@ -47,7 +47,11 @@ const uri = process.env.CHAT_TEST_URI;
         { provide: JwtService, useValue: jwt },
         {
           provide: ConfigService,
-          useValue: new ConfigService({ CHAT_MONGODB_URI: url.toString(), JWT_SECRET: secret }),
+          useValue: new ConfigService({
+            CHAT_ENABLED: "true",
+            CHAT_MONGODB_URI: url.toString(),
+            JWT_SECRET: secret,
+          }),
         },
         {
           provide: UsersService,

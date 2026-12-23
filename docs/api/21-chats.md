@@ -6,10 +6,13 @@
 2. 백엔드가 사용하는 Infisical 프로젝트의 `INFISICAL_ENVIRONMENT` 환경(기본값 `production`)에 아래 시크릿을 등록한다. `<password>`에는 `.env.prod`의 `CHAT_MONGO_PASSWORD` 실제 값을 넣는다. 관리자 암호는 백엔드에 제공하지 않는다.
 
 ```dotenv
+CHAT_ENABLED=false
 CHAT_MONGODB_URI=mongodb://chat:<password>@chat-mongodb:27017/hamddu_chat?replicaSet=rs0
 ```
 
-Compose는 앱에 MongoDB 접속 정보를 전달하지 않는다. 백엔드는 시작할 때 Infisical에서 URI를 읽으므로 시크릿을 변경한 뒤에는 앱을 재시작한다.
+`CHAT_ENABLED`가 정확히 `true`일 때만 채팅을 활성화한다. 미설정, `false` 또는 다른 값이면 관리자 경로를 포함한 채팅 API는 404를 반환하고 소켓과 백엔드의 MongoDB 연결을 열지 않는다. 비활성화 중 워커가 처리하는 채팅 푸시는 발송 없이 완료되며 다시 켜도 재발송되지 않는다. MongoDB 컨테이너와 초기화 작업은 플래그와 독립적으로 실행된다.
+
+백엔드는 시작할 때 Infisical에서 플래그와 URI를 읽는다. 최초 배포 이후 설정만 변경할 때는 `docker compose --env-file .env.prod restart app`으로 적용한다.
 
 ```sh
 # MongoDB만 먼저 초기화한다. chat-init은 정상 완료 시 Exited (0)으로 표시된다.
@@ -20,7 +23,7 @@ docker compose --env-file .env.prod ps -a chat-mongodb chat-init
 docker compose --env-file .env.prod up -d --build app
 ```
 
-기본 Compose 파일은 호스트 포트를 열지 않고 단일 노드 rs0와 hamddu_chat DB 전용 계정을 초기화한다. 기존 chat_mongodb_data 볼륨은 그대로 사용하며 암호를 자동 변경하지 않는다. 이전에 초기화했다면 같은 프로젝트 이름과 기존 암호를 유지한다. 외부 MongoDB를 쓰는 경우 트랜잭션을 지원하는 복제 세트에 연결하고 DB 이름이 포함된 `CHAT_MONGODB_URI`를 API에 제공한다. URI가 없으면 채팅 REST는 503을 반환하고 소켓은 열리지 않는다.
+기본 Compose 파일은 호스트 포트를 열지 않고 단일 노드 rs0와 hamddu_chat DB 전용 계정을 초기화한다. 기존 chat_mongodb_data 볼륨은 그대로 사용하며 암호를 자동 변경하지 않는다. 이전에 초기화했다면 같은 프로젝트 이름과 기존 암호를 유지한다. 외부 MongoDB를 쓰는 경우 트랜잭션을 지원하는 복제 세트에 연결하고 DB 이름이 포함된 `CHAT_MONGODB_URI`를 API에 제공한다. 기능을 켰지만 URI가 없으면 채팅 REST는 503을 반환하고 소켓은 열리지 않는다.
 
 - MongoDB 제한은 2 CPU와 메모리 2 GiB이며 WiredTiger 캐시는 0.75 GiB다. 단일 노드는 장애 시 자동 대체되지 않는다.
 - 실시간 전송은 현재 PM2 단일 API 인스턴스를 전제로 한다. 프록시에서 아래 소켓 경로의 WebSocket 업그레이드를 허용한다.

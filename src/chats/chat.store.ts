@@ -1,4 +1,5 @@
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from "@nestjs/common";
+import { isChatEnabled } from "./chat-enabled.guard";
 import { ConfigService } from "@nestjs/config";
 import { Binary, MongoClient } from "mongodb";
 import { ReportReason, ReportStatus } from "@enums/report.enum";
@@ -67,7 +68,8 @@ export class ChatStore implements OnModuleDestroy {
   // Keep the rest of the API available during a staged rollout.
   async connect() {
     const uri = this.config.get<string>("CHAT_MONGODB_URI");
-    if (!uri) throw new ServiceUnavailableException("채팅이 활성화되지 않았습니다.");
+    if (!isChatEnabled(this.config) || !uri)
+      throw new ServiceUnavailableException("채팅이 활성화되지 않았습니다.");
     this.client ??= new MongoClient(uri, { maxPoolSize: 15, serverSelectionTimeoutMS: 5000 });
     try {
       await (this.ready ??= this.initialize());
